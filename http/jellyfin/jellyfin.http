@@ -1,0 +1,116 @@
+@jellyfin_base_url = {{$dotenv JELLYFIN_BASE_URL}}
+@jellyfin_authorization = {{$dotenv JELLYFIN_AUTHORIZATION}}
+@jellyfin_cookie = {{$dotenv JELLYFIN_COOKIE}}
+
+###
+# @name search_initial
+GET {{jellyfin_base_url}}/Items
+?userId=5b71200d1a75479b8a877899f0043555
+&limit=20
+&recursive=true
+&includeItemTypes=Movie
+&includeItemTypes=Series
+&includeItemTypes=MusicArtist
+&sortBy=IsFavoriteOrLiked
+&sortBy=Random
+&imageTypeLimit=0
+&enableTotalRecordCount=false
+&enableImages=false
+Accept: application/json
+Authorization: {{jellyfin_authorization}}
+Cookie: {{jellyfin_cookie}}
+
+###
+# @name search_artists
+GET {{jellyfin_base_url}}/Artists
+?userId=5b71200d1a75479b8a877899f0043555
+&limit=100
+&searchTerm=spider
+&fields=PrimaryImageAspectRatio
+&fields=CanDelete
+&fields=MediaSourceCount
+&imageTypeLimit=1
+&enableTotalRecordCount=false
+Accept: application/json
+Authorization: {{jellyfin_authorization}}
+Cookie: {{jellyfin_cookie}}
+
+###
+# @name search_persons
+GET {{jellyfin_base_url}}/Persons
+?userId=5b71200d1a75479b8a877899f0043555
+&limit=100
+&searchTerm=spider
+&fields=PrimaryImageAspectRatio
+&fields=CanDelete
+&fields=MediaSourceCount
+&imageTypeLimit=1
+Accept: application/json
+Authorization: {{jellyfin_authorization}}
+Cookie: {{jellyfin_cookie}}
+
+
+###
+#
+GET {{jellyfin_base_url}}/Items
+?userId=5b71200d1a75479b8a877899f0043555
+&limit=100
+&recursive=true
+&searchTerm=spider
+&fields=PrimaryImageAspectRatio
+&fields=CanDelete
+&fields=MediaSourceCount
+&excludeItemTypes=Movie
+&excludeItemTypes=Episode
+&excludeItemTypes=TvChannel
+&mediaTypes=Video
+&imageTypeLimit=1
+&enableTotalRecordCount=false
+Accept: application/json
+Authorization: {{jellyfin_authorization}}
+Cookie: {{jellyfin_cookie}}
+
+###
+#
+GET {{jellyfin_base_url}}/Items
+?userId=5b71200d1a75479b8a877899f0043555
+&limit=100
+&recursive=true
+&searchTerm=spider
+&fields=PrimaryImageAspectRatio
+&fields=CanDelete
+&fields=MediaSourceCount
+&includeItemTypes=LiveTvProgram
+&imageTypeLimit=1
+&enableTotalRecordCount=false
+Accept: application/json
+Authorization: {{jellyfin_authorization}}
+Cookie: {{jellyfin_cookie}}
+
+###
+# @name search_all_media
+GET {{jellyfin_base_url}}/Items
+?userId=5b71200d1a75479b8a877899f0043555
+&limit=800
+&recursive=true
+&searchTerm=spider
+&fields=PrimaryImageAspectRatio
+&fields=CanDelete
+&fields=MediaSourceCount
+&includeItemTypes=Movie
+&includeItemTypes=Series
+&includeItemTypes=Episode
+&includeItemTypes=Playlist
+&includeItemTypes=MusicAlbum
+&includeItemTypes=Audio
+&includeItemTypes=TvChannel
+&includeItemTypes=PhotoAlbum
+&includeItemTypes=Photo
+&includeItemTypes=AudioBook
+&includeItemTypes=Book
+&includeItemTypes=BoxSet
+&imageTypeLimit=1
+&enableTotalRecordCount=false
+Accept: application/json
+Authorization: {{jellyfin_authorization}}
+Cookie: {{jellyfin_cookie}}
