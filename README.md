@@ -1,98 +1,102 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# JellySearch (NestJS)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+This project is a re-implementation of [JellySearch](https://gitlab.com/DomiStyle/jellysearch) project implemented in NestJS (NodeJS).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## How does it work?
 
-## Description
+JellySearch keeps a separate index of the Jellyfin SQLite database inside of Meilisearch. It keeps the index in sync with Jellyfin with a cronjob.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+When a search request is made by a Jellyfin client, the request is forwarded to JellySearch instead of directly to Jellyfin by the reverse proxy.
 
-## Project setup
+JellySearch will then search and filter by the input query in Meilisearch and forward the found items to Jellyfin, resulting in a great speed up of search queries.
 
-```bash
-$ npm install
+On a large Jellyfin server this brings the search speed per request down from about 2 seconds to 1 - 150 milliseconds.
+
+As an added bonus, the search is much less prone to not finding results because of typos and also supports searching across multiple fields, e.g. `mr robot`, `how to train your dragon 2010`, `queen a night at the opera`, `brotherhood fullmetal`, `better cal sual` all work.
+
+## Requirements
+
+- Access to `config` folder of Jellyfin Server, for read Jellyfin SQLite database.
+- Jellyfin running behind a reverse proxy, for route search request to JellySearch.
+
+## Currently not working
+
+- Audio books and Live TV were not tested
+- Genre searches are currently not working and are passed along directly to the Jellyfin server
+- If you have an exotic client which can do filtering and searching at the same time, this will probably break things
+
+## Usage
+
+### Setting up the reverse proxy
+
+#### Traefik v3
+
+In Traefik you can simply add a new rule to the JellySearch container or equivalent setting in the static config.
+
+```
+- traefik.http.routers.jellysearch.rule=Host(`jellyfin.my-server.com`) && (QueryRegexp(`searchTerm`, `(.*?)`) || QueryRegexp(`SearchTerm`, `(.*?)`))
 ```
 
-## Compile and run the project
+**Traefik 3.0 or higher is required since support for QueryRegexp is missing in Traefik 2.0.**
 
-```bash
-# development
-$ npm run start
+Make sure `jellyfin.my-server.com` is your Jellyfin host and is identical between your Jellyfin and JellySearch containers.
 
-# watch mode
-$ npm run start:dev
+#### Nginx
 
-# production mode
-$ npm run start:prod
+When using the default nginx Jellyfin config (https://jellyfin.org/docs/general/networking/nginx/), add the following block on the top inside of your Jellyfin `location /` Nginx config block:
+
+```
+if ($arg_searchTerm) {
+    proxy_pass http://jellysearch:5000;
+    break;
+}
 ```
 
-## Run tests
+It should look like this:
 
-```bash
-# unit tests
-$ npm run test
+```
+location / {
+    # Proxy JellySearch
+    if ($arg_searchTerm) {
+        proxy_pass http://jellysearch:5000;
+        break;
+    }
 
-# e2e tests
-$ npm run test:e2e
+    # Proxy main Jellyfin traffic
+    proxy_pass http://$jellyfin:8096;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Protocol $scheme;
+    proxy_set_header X-Forwarded-Host $http_host;
 
-# test coverage
-$ npm run test:cov
+    # Disable buffering when the Nginx proxy gets very resource heavy upon streaming
+    proxy_buffering off;
+}
 ```
 
-## Deployment
+#### Nginx Proxy Manager
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+On NPM edit the Jellyfin proxy host and add a new custom location on `/`, set the forward hostname/IP and scheme/port to where your Jellyfin instance is running. After that click on the cog and paste the following extra rule:
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+```
+if ($arg_searchTerm) {
+    proxy_pass http://jellysearch:5000;
+    break;
+}
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+#### Caddy
 
-## Resources
+```
+jellyfin.my-server.com {
+	@jellysearch `query({ 'searchTerm': '*'}) || query({ 'SearchTerm': '*'})`
+	reverse_proxy @jellysearch jellysearch:5000
+	reverse_proxy jellyfin:8096
+}
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+#### Others
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+In principle any reverse proxy which can redirect certain paths and/or query parameters to a different backend should work.
