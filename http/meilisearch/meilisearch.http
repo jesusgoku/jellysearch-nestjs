@@ -1,0 +1,66 @@
+@base_url = {{$dotenv MEILISEARCH_HOST}}
+@master_key = {{$dotenv MEILISEARCH_MASTER_KEY}}
+@index = {{$dotenv MEILISEARCH_INDEX}}
+###
+# @name get_keys
+GET {{base_url}}/keys
+Authorization: Bearer {{master_key}}
+Accept: application/json
+
+###
+# @name get_indexes
+GET {{base_url}}/indexes
+Authorization: Bearer {{master_key}}
+Accept: application/json
+
+###
+# @name get_index_settings
+GET {{base_url}}/indexes/{{index}}/settings
+Authorization: Bearer {{master_key}}
+Accept: application/json
+
+###
+# @name update_index_settings
+PATCH {{base_url}}/indexes/{{index}}/settings
+Authorization: Bearer {{master_key}}
+Accept: application/json
+Content-Type: application/json
+
+{
+
+  "displayedAttributes": [
+    "guid",
+    "name"
+  ],
+  "searchableAttributes": [
+    "name",
+    "artists",
+    "albumArtists",
+    "originalTitle",
+    "productionYear",
+    "seriesName",
+    "genres",
+    "tags",
+    "studios",
+    "overview"
+  ],
+  "filterableAttributes": [
+    "type",
+    "parentId",
+    "isFolder"
+  ],
+  "sortableAttributes": [
+    "communityRating",
+    "criticRating"
+  ],
+  "rankingRules": [
+    "words",
+    "typo",
+    "proximity",
+    "attribute",
+    "sort",
+    "exactness",
+    "communityRating:desc",
+    "criticRating:desc"
+  ]
+}
