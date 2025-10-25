@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { JellySearchController } from './jellysearch.controller';
-import { JellySearchService } from './jellysearch.service';
 
 @Module({
   controllers: [
@@ -8,7 +7,5 @@ import { JellySearchService } from './jellysearch.service';
   ],
 
   providers: [
-    JellySearchService, //
   ],
 })
-export class JellySearchModule {}
