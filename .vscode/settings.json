@@ -5,6 +5,7 @@
     "jellysearch",
     "mediabrowser",
     "meili",
-    "meilisearch"
+    "meilisearch",
+    "traefik"
   ]
 }
