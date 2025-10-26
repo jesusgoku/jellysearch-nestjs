@@ -24,4 +24,6 @@ RUN --mount=type=cache,target=/root/.npm,sharing=locked \
 
 ENV NODE_ENV=production
 
+EXPOSE 5000
+
 CMD ["node", "./dist/main.js"]
