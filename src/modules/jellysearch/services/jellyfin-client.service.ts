@@ -1,15 +1,15 @@
 import qs from 'node:querystring';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { JellySearchModuleOptions } from '../interfaces/jellysearch-module-options.interface';
-import { JELLYSEARCH_MODULE_OPTIONS_TOKEN } from '../jellysearch.module-definition';
+import type { JellySearchConfig } from '../interfaces/jellysearch-config.interface';
+import { JellySearchConfigProvider } from '../providers/jellysearch-config.provider';
 
 @Injectable()
 export class JellyfinClientService {
   private readonly logger = new Logger(JellyfinClientService.name);
 
   constructor(
-    @Inject(JELLYSEARCH_MODULE_OPTIONS_TOKEN)
-    private readonly moduleOptions: JellySearchModuleOptions,
+    @Inject(JellySearchConfigProvider.provide)
+    private readonly jellySearchConfig: JellySearchConfig,
   ) {}
 
   async proxySearchRequest(options: {
@@ -57,7 +57,7 @@ export class JellyfinClientService {
       headers['X-Mediabrowser-Token'] = options.legacyToken;
 
     const res = await fetch(
-      `${this.moduleOptions.jellyfinHost}${options.path}?${qs.stringify(options.query)}`,
+      `${this.jellySearchConfig.jellyfinHost}${options.path}?${qs.stringify(options.query)}`,
       {
         headers,
       },
@@ -78,7 +78,7 @@ export class JellyfinClientService {
     query?: { [key: string]: string | string[] };
   }) {
     return options.userId
-      ? `${this.moduleOptions.jellyfinHost}/Users/${options.userId}/Items?${qs.stringify(options.query)}`
-      : `${this.moduleOptions.jellyfinHost}/Items?${options.query}`;
+      ? `${this.jellySearchConfig.jellyfinHost}/Users/${options.userId}/Items?${qs.stringify(options.query)}`
+      : `${this.jellySearchConfig.jellyfinHost}/Items?${options.query}`;
   }
 }

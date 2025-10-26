@@ -6,17 +6,18 @@ import { DatabaseSync } from 'node:sqlite';
 import { SqliteItem } from '../interfaces/sqlite-item.interface';
 import { MeiliItem } from '../interfaces/meili-item.interface';
 import { MeiliSearchIndexProvider } from '../providers/meilisearch-index.provider';
-import type { JellySearchModuleOptions } from '../interfaces/jellysearch-module-options.interface';
-import { JELLYSEARCH_MODULE_OPTIONS_TOKEN } from '../jellysearch.module-definition';
 import { sqlite2meili } from 'src/modules/jellysearch/utils/sqlite2meili';
+import type { JellySearchConfig } from '../interfaces/jellysearch-config.interface';
+import { JellySearchConfigProvider } from '../providers/jellysearch-config.provider';
 
 @Injectable()
 export class MakeIndexService {
   private readonly logger = new Logger(MakeIndexService.name);
 
   constructor(
-    @Inject(JELLYSEARCH_MODULE_OPTIONS_TOKEN)
-    private readonly moduleOptions: JellySearchModuleOptions,
+    @Inject(JellySearchConfigProvider.provide)
+    private readonly jellySearchConfig: JellySearchConfig,
+
     @Inject(MeiliSearchIndexProvider.provide)
     private readonly meiliSearchIndex: Index<MeiliItem>,
   ) {}
@@ -57,7 +58,7 @@ export class MakeIndexService {
 
       let isLegacy = true;
       let databasePath = path.join(
-        this.moduleOptions.jellyfinConfigFolderPath,
+        this.jellySearchConfig.jellyfinConfigFolderPath,
         'data',
         'library.db',
       );
@@ -67,7 +68,7 @@ export class MakeIndexService {
 
         isLegacy = false;
         databasePath = path.join(
-          this.moduleOptions.jellyfinConfigFolderPath,
+          this.jellySearchConfig.jellyfinConfigFolderPath,
           'data',
           'jellyfin.db',
         );
