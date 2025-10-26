@@ -16,13 +16,13 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 
       useFactory(configService: ConfigService) {
         return {
-          meilisearchHost: configService.getOrThrow('MEILISEARCH_HOST'),
-          meilisearchApiKey: configService.getOrThrow('MEILISEARCH_MASTER_KEY'),
+          meilisearchHost: configService.get('MEILI_URL'),
+          meilisearchApiKey: configService.getOrThrow('MEILI_MASTER_KEY'),
 
-          jellyfinHost: configService.getOrThrow('JELLYFIN_HOST'),
-          jellyfinConfigFolderPath: configService.getOrThrow(
-            'JELLYFIN_CONFIG_FOLDER',
-          ),
+          jellyfinHost: configService.get('JELLYFIN_URL'),
+          jellyfinConfigFolderPath: configService.get('JELLYFIN_CONFIG_DIR'),
+
+          indexCronSchedule: configService.get('INDEX_CRON'),
         };
       },
     }),
