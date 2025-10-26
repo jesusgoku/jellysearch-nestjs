@@ -7,6 +7,7 @@ import { MeiliSearchIndexProvider } from './providers/meilisearch-index.provider
 import { MakeIndexService } from './services/make-index.service';
 import { SearchService } from './services/search.service';
 import { JellyfinClientService } from './services/jellyfin-client.service';
+import { JellySearchConfigProvider } from './providers/jellysearch-config.provider';
 
 @Module({
   controllers: [
@@ -14,6 +15,7 @@ import { JellyfinClientService } from './services/jellyfin-client.service';
   ],
 
   providers: [
+    JellySearchConfigProvider,
     MeiliSearchClientProvider,
     MeiliSearchIndexProvider,
     JellyfinClientService,
