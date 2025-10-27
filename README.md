@@ -1,5 +1,9 @@
 # JellySearch (NestJS)
 
+> **CAUTION**
+>
+> The search may return results from libraries that the user is not authorised to view. Search results are not checked for user permissions.
+
 This project is a re-implementation of [JellySearch](https://gitlab.com/DomiStyle/jellysearch) project implemented in NestJS (NodeJS).
 
 ## How does it work?
