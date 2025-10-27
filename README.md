@@ -27,6 +27,52 @@ As an added bonus, the search is much less prone to not finding results because 
 
 ## Usage
 
+### Docker Compose
+
+```yml
+services:
+  jellysearch:
+    image: jesusgoku/jellysearch-nestjs:latest
+    restart: unless-stopped
+    volumes:
+      - /jellyfin/config:/config:ro
+    environment:
+      JELLYFIN_URL: http://jellyfin:8096
+      MEILI_URL: http://meilisearch:7700
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      INDEX_CRON: '0 0 0/1 ? * * *'
+
+  meilisearch:
+    container_name: meilisearch
+    image: getmeili/meilisearch:v1.24
+    restart: unless-stopped
+    volumes:
+      - meili_data:/meili_data
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+
+volumes:
+  meili_data:
+```
+
+- `/config` should be the same directory that is mounted to your Jellyfin config directory
+- `MEILI_MASTER_KEY` can be any random string which is used for authentication between Jellysearch and Meilisearch.
+  - Make sure they are identical.
+  - Can generate with `openssl rand -hex 32`
+- `INDEX_CRON` determines at which interval the index is updated
+  - e.g. `0 0-23/2 * * *` for every 2 hours.
+  - See the NestJS documentation for valid values: https://docs.nestjs.com/techniques/task-scheduling#declarative-cron-jobs
+
+You might have to set more environment variables if your container names differ:
+
+| Variable            | Description                                                                                                                                                               | Default Value             | Required |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------ | :------- |
+| JELLYFIN_URL        | The full URL of your Jellyfin instance                                                                                                                                    | `http://jellyfin:8096`    | No       |
+| JELLYFIN_CONFIG_DIR | The directory where you mounted the config folder of your Jellyfin instance                                                                                               | `/config`                 | No       |
+| INDEX_CRON          | The cron schedule to run the re-indexing at, will not re-index automatically without it set. See https://docs.nestjs.com/techniques/task-scheduling#declarative-cron-jobs | `null`                    | No       |
+| MEILI_URL           | The URL where you Meilisearch instance is reachable                                                                                                                       | `http://meilisearch:7700` | No       |
+| MEILI_MASTER_KEY    | The key used to authenticate with Meilisearch                                                                                                                             | `null`                    | Yes      |
+
 ### Setting up the reverse proxy
 
 #### Traefik v3
@@ -100,3 +146,25 @@ jellyfin.my-server.com {
 #### Others
 
 In principle any reverse proxy which can redirect certain paths and/or query parameters to a different backend should work.
+
+## Build
+
+### NodeJS
+
+```
+npm run build
+```
+
+### Docker Image
+
+```
+# Build for your host architecture
+docker build -t jellysearch-nestjs:latest .
+
+# For a specific architecture
+docker buildx build --platform linux/arm64 -t jellysearch-nestjs:arm64 .
+docker buildx build --platform linux/amd64 -t jellysearch-nestjs:amd64 .
+
+# Multi-architecture
+docker buildx build --platform linux/amd64,linux/arm64 -t jellysearch-nestjs:latest .
+```
