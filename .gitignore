@@ -1,4 +1,5 @@
 .clinic
+compose.override.yml
 
 # compiled output
 /dist
