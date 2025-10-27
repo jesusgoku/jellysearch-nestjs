@@ -28,7 +28,7 @@ export class MakeIndexService {
 
       const index = this.meiliSearchIndex;
 
-      index.updateSettings({
+      await index.updateSettings({
         filterableAttributes: ['type', 'parentId', 'isFolder'],
         sortableAttributes: ['communityRating', 'criticRating'],
         searchableAttributes: [
@@ -91,7 +91,7 @@ export class MakeIndexService {
           );
 
       const batchSize = 5_000;
-      let items: MeiliItem[] = [];
+      const items: MeiliItem[] = [];
       for (const row of query.iterate()) {
         const item = row as unknown as SqliteItem;
 
@@ -107,22 +107,24 @@ export class MakeIndexService {
             this.logger.error(`Item name: ${item.Name}`);
           }
 
-          this.logger.debug(err.message);
+          if (err instanceof Error) this.logger.debug(err.message);
           this.logger.debug(err);
         }
       }
 
       if (items.length > 0) {
-        await index.addDocumentsInBatches(items, batchSize, {
-          primaryKey: 'guid',
-        });
+        await Promise.allSettled(
+          index.addDocumentsInBatches(items, batchSize, {
+            primaryKey: 'guid',
+          }),
+        );
       }
 
       this.logger.log(
         `Indexed ${items.length} items, it might take a few moments for Meilisearch to finish indexing`,
       );
     } catch (err) {
-      this.logger.error(err.message);
+      if (err instanceof Error) this.logger.error(err.message);
       this.logger.error(err);
 
       throw err;

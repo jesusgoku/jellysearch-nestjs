@@ -14,7 +14,7 @@ export function omit<T extends { [k: PropertyKey]: any }, K extends keyof T>(
 
   for (const [key, value] of Object.entries(o)) {
     if (!keys.has(key as K)) {
-      result[key] = value;
+      result[key] = value as T[K];
     }
   }
 

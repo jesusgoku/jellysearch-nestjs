@@ -6,4 +6,6 @@ import { MakeIndexService } from './modules/jellysearch/services/make-index.serv
   const app = await NestFactory.createApplicationContext(AppModule);
   const makeIndexService = app.get(MakeIndexService);
   await makeIndexService.makeIndex();
-})();
+})().catch((err) => {
+  console.log(err);
+});

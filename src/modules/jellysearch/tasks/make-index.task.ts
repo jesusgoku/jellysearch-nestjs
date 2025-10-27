@@ -5,7 +5,7 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import { SchedulerRegistry, CronExpression } from '@nestjs/schedule';
+import { SchedulerRegistry } from '@nestjs/schedule';
 import { MakeIndexService } from '../services/make-index.service';
 import type { JellySearchConfig } from '../interfaces/jellysearch-config.interface';
 import { JellySearchConfigProvider } from '../providers/jellysearch-config.provider';
@@ -46,12 +46,12 @@ export class MakeIndexTask implements OnModuleInit, OnModuleDestroy {
     this.scheduleRegistry.addCronJob(this.jobName, job);
   }
 
-  onModuleDestroy() {
+  async onModuleDestroy() {
     const job = this.scheduleRegistry.getCronJob(this.jobName);
 
     if (!job) return;
 
-    job.stop();
+    await job.stop();
     this.scheduleRegistry.deleteCronJob(this.jobName);
   }
 }

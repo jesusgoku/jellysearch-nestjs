@@ -1,7 +1,6 @@
 import { Controller, Get, Param, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { SearchService } from './services/search.service';
-import { queryObjects } from 'v8';
 
 @Controller()
 export class JellySearchController {

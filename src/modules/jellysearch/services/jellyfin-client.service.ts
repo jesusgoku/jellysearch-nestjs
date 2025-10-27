@@ -2,6 +2,8 @@ import qs from 'node:querystring';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { JellySearchConfig } from '../interfaces/jellysearch-config.interface';
 import { JellySearchConfigProvider } from '../providers/jellysearch-config.provider';
+import { JellyfinAPISearchHintsResponse } from '../interfaces/jellyfin-api-search-hints-response.interface';
+import { JellyfinAPIItemsResponse } from '../interfaces/jellyfin-api-items-response.interface';
 
 @Injectable()
 export class JellyfinClientService {
@@ -17,7 +19,9 @@ export class JellyfinClientService {
     legacyToken?: string;
     userId?: string;
     query: { [key: string]: string | string[] };
-  }) {
+  }): Promise<
+    JellyfinAPIItemsResponse | JellyfinAPISearchHintsResponse | null
+  > {
     const headers = {
       Authorization: options.authorization,
     };
@@ -40,7 +44,9 @@ export class JellyfinClientService {
       return null;
     }
 
-    return res.json();
+    return res.json() as Promise<
+      JellyfinAPIItemsResponse | JellyfinAPISearchHintsResponse
+    >;
   }
 
   async proxyRequest(options: {
@@ -48,7 +54,9 @@ export class JellyfinClientService {
     legacyToken?: string;
     path: string;
     query: { [key: string]: string | string[] };
-  }) {
+  }): Promise<
+    JellyfinAPIItemsResponse | JellyfinAPISearchHintsResponse | null
+  > {
     const headers = {
       Authorization: options.authorization,
     };
@@ -70,7 +78,9 @@ export class JellyfinClientService {
       return null;
     }
 
-    return res.json();
+    return res.json() as Promise<
+      JellyfinAPIItemsResponse | JellyfinAPISearchHintsResponse
+    >;
   }
 
   private getUrl(options: {
@@ -79,6 +89,6 @@ export class JellyfinClientService {
   }) {
     return options.userId
       ? `${this.jellySearchConfig.jellyfinHost}/Users/${options.userId}/Items?${qs.stringify(options.query)}`
-      : `${this.jellySearchConfig.jellyfinHost}/Items?${options.query}`;
+      : `${this.jellySearchConfig.jellyfinHost}/Items?${qs.stringify(options.query)}`;
   }
 }

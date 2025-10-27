@@ -32,7 +32,7 @@ export class SearchService {
     userId: string | undefined;
     authorization: string | undefined;
     legacyToken: string | undefined;
-  }) {
+  }): Promise<JellyfinAPIItemsResponse | JellyfinAPISearchHintsResponse> {
     if (!options.authorization) {
       this.logger.warn('Received request without Authorization header');
       return JELLYFIN_API_ITEMS_EMPTY_RESPONSE;
@@ -82,8 +82,8 @@ export class SearchService {
         : query.includeItemTypes.split(',');
     }
 
-    let filteredTypes: string[] = [];
-    let additionalFilters: string[] = [];
+    const filteredTypes: string[] = [];
+    const additionalFilters: string[] = [];
 
     if (includeItemTypes.length === 0) {
       // Add types if no item types are provided
@@ -114,7 +114,7 @@ export class SearchService {
     }
 
     // Retrieve items from Meilisearch
-    let items: Pick<MeiliItem, 'guid' | 'name'>[] = [];
+    const items: Pick<MeiliItem, 'guid' | 'name'>[] = [];
 
     if (filteredTypes.length > 0) {
       // Loop through each requested type and search
@@ -149,7 +149,7 @@ export class SearchService {
         query['fields'] = 'PrimaryImageAspectRatio'; // Add more fields we need for search hints
       }
 
-      var res = (await this.jellyfinClientService.proxySearchRequest({
+      const res = (await this.jellyfinClientService.proxySearchRequest({
         authorization: options.authorization,
         legacyToken: options.legacyToken,
         userId: options.userId,
